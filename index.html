@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gramme</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="theme-color" content="#181a1f">
+<meta name="apple-mobile-web-app-title" content="Gramme">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--fond:#ece9e2;--carte:#fffdf8;--encre:#181a1f;--doux:#69675f;--trait:#d5d0c4;--accent:#ff5a1f;--nuit:#181a1f;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--fond:#101115;--carte:#1b1d23;--encre:#f1eee6;--doux:#a09d94;--trait:#33353d;--nuit:#000;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:var(--encre);font:16px/1.45 'Instrument Sans',system-ui,sans-serif;background:var(--fond) radial-gradient(var(--trait) 1px,transparent 1px) 0 0/22px 22px}
+header{background:var(--nuit);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:22px max(16px,calc(50% - 440px)) 40px}
+h1{margin:0;font:800 2.6rem/1 'Bricolage Grotesque',sans-serif;letter-spacing:-.03em}h1::after{content:".";color:var(--accent)}
+header button{background:none;color:#fff;border-color:#555}
+nav,main{max-width:912px;margin:auto;padding:0 16px}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:-22px}
+nav button{white-space:nowrap;border:1px solid var(--trait);font-weight:700;padding:11px 16px}
+nav button.actif{background:var(--accent);border-color:var(--accent);color:#181a1f}
+main{padding-top:24px;padding-bottom:48px}
+input,select,button{font:inherit;color:inherit;background:var(--carte);border:1.5px solid var(--trait);border-radius:10px;padding:10px 13px;max-width:100%}
+button{cursor:pointer}button:hover{border-color:var(--encre)}
+input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;vertical-align:-3px}
+input[type=color]{width:52px;height:44px;padding:4px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+button.plein{background:var(--encre);border-color:var(--encre);color:var(--fond);font-weight:700}
+button.suppr{background:none;border-color:transparent;color:var(--doux)}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--carte);border:1px solid var(--trait);border-radius:18px;padding:18px;margin-bottom:22px}
+.recherche{width:100%;margin-bottom:14px}
+#fListe{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.ligne{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--carte);border:1px solid var(--trait);border-radius:18px;padding:16px;margin-bottom:12px}
+#fListe .ligne{margin:0;align-content:flex-start}
+.infos{flex:1;min-width:140px}.infos small{display:block;color:var(--doux)}
+.g{font:800 1.9rem 'Bricolage Grotesque',sans-serif;min-width:104px}
+.bobine{width:72px;height:72px;border-radius:50%;flex:none;position:relative;box-shadow:0 0 0 5px var(--nuit),0 6px 14px #0004;margin:5px}
+.bobine::after{content:"";position:absolute;inset:23px;border-radius:50%;background:var(--carte);box-shadow:0 0 0 5px var(--nuit)}
+.jauge{height:7px;border-radius:9px;background:var(--trait);margin-top:8px;overflow:hidden}.jauge i{display:block;height:100%;background:var(--accent)}
+.puce{display:inline-flex;border:1.5px solid var(--trait);border-radius:30px}.puce button{border:0;background:none;padding:5px 11px}
+#marques{flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap}
+#lignes{flex-basis:100%}#lignes div{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}#lignes select{flex:1;min-width:200px}
+#login,#activer{max-width:340px;margin:12vh auto;flex-direction:column;align-items:stretch;border-top:6px solid var(--accent)}
+#erreur{color:var(--accent)}
+.bas{border:2px solid #d92d20}#racheter,.bas small,.rate{color:#d92d20;font-weight:700}
+</style>
+</head>
+<body>
+<form id="login" hidden>
+  <h1>Gramme</h1>
+  <input id="email" type="email" placeholder="Email" required>
+  <input id="mdp" type="password" placeholder="Mot de passe" required>
+  <button class="plein">Se connecter</button>
+  <div id="erreur"></div>
+</form>
+
+<form id="activer" hidden>
+  <h1>Active ton compte</h1>
+  <p id="aInfo"></p>
+  <input id="a1" type="password" placeholder="Choisis ton mot de passe" minlength="6" autocomplete="new-password" required>
+  <input id="a2" type="password" placeholder="Répète le mot de passe" minlength="6" autocomplete="new-password" required>
+  <button class="plein">Activer mon compte</button>
+</form>
+
+<div id="app" hidden>
+<header><h1>Gramme</h1><button id="sortir">Se déconnecter</button></header>
+<nav>
+  <button data-page="impressions" class="actif">Impressions faites</button>
+  <button data-page="ajouter" id="ongletAjout">Ajouter une impression</button>
+  <button data-page="filaments">Filaments</button>
+  <button data-page="users" id="ongletUsers">Comptes</button>
+</nav>
+<main>
+
+<section id="filaments" hidden>
+  <form id="fForm">
+    <div id="marques"></div>
+    <input id="marque" placeholder="Marque (ex : Bambu Lab)" required list="listeMarques">
+    <datalist id="listeMarques"></datalist>
+    <button type="button" id="garder">★ Garder la marque</button>
+    <input id="type" list="types" placeholder="Type (ex : PLA)" required>
+    <datalist id="types"><option>PLA<option>PLA-CF<option>PETG<option>ABS<option>ASA<option>TPU<option>PA (nylon)<option>PC</datalist>
+    <input id="finition" list="finitions" placeholder="Finition (ex : Silk+)">
+    <datalist id="finitions"><option>Basic<option>Matte<option>Silk<option>Silk+<option>Translucent<option>Tough+<option>Galaxy<option>Sparkle<option>Metal<option>Marble<option>Wood<option>Glow<option>HF</datalist>
+    <input id="nomCouleur" placeholder="Nom de la couleur" required>
+    <select id="nb"><option value="1">Couleur unique</option><option value="2">2 couleurs en 1</option><option value="3">3 couleurs en 1</option><option value="4">4 couleurs en 1</option></select>
+    <span id="couleurs"></span>
+    <label>Poids (g) <input id="poids" type="number" min="1" value="1000" required></label>
+    <button class="plein" id="valider">Ajouter le filament</button>
+    <button type="button" id="annuler" hidden>Annuler</button>
+  </form>
+  <input id="fCherche" class="recherche" type="search" placeholder="Chercher une couleur, une marque, un type">
+  <p id="racheter"></p>
+  <div id="fListe"></div>
+</section>
+
+<section id="ajouter" hidden>
+  <form id="iForm">
+    <input id="nom" placeholder="Nom de l’impression" required>
+    <div id="lignes"></div>
+    <button type="button" id="plus">Ajouter un autre filament</button>
+    <label><input type="checkbox" id="bambu"> Grammage noté sur l’app Bambu Lab</label>
+    <label><input type="checkbox" id="ratee"> Impression ratée</label>
+    <button class="plein">Enregistrer l’impression</button>
+    <button type="button" id="annulerI" hidden>Annuler</button>
+    <b id="ok" role="status"></b>
+  </form>
+</section>
+
+<section id="impressions">
+  <p id="bilan"></p>
+  <input id="iCherche" class="recherche" type="search" placeholder="Chercher une impression ou une couleur">
+  <label><input type="checkbox" id="filtre"> Voir seulement celles à mettre sur Bambu Lab</label>
+  <div id="iListe"></div>
+</section>
+
+<section id="users" hidden>
+  <form id="uForm">
+    <input id="uNom" placeholder="Prénom" required>
+    <input id="uEmail" type="email" placeholder="Email" required>
+    <label><input type="checkbox" id="pF"> Gérer les filaments</label>
+    <label><input type="checkbox" id="pI" checked> Gérer les impressions</label>
+    <label><input type="checkbox" id="pS"> Supprimer</label>
+    <button class="plein">Ajouter et envoyer le mail</button>
+  </form>
+  <div id="uListe"></div>
+</section>
+</main>
+</div>
+
+<script type="module">
+import {initializeApp,deleteApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,sendPasswordResetEmail,verifyPasswordResetCode,confirmPasswordReset} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,onSnapshot,writeBatch,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const config={apiKey:"AIzaSyBqgK9enrYKhIQG2QxNQIlWweJ401aWmSE",authDomain:"gramme-b6c9b.firebaseapp.com",projectId:"gramme-b6c9b",storageBucket:"gramme-b6c9b.firebasestorage.app",messagingSenderId:"405474160727",appId:"1:405474160727:web:ccd49efc50220baaceb312"};
+const ADMIN="eF4HXKbiuiYcVNyZ3hMS3pL3Tgy1";
+const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let marques=[],droits={},filaments=[],impressions=[],users=[],ecoutes=[];
+auth.languageCode="fr";
+const inviter=email=>sendPasswordResetEmail(auth,email,location.protocol.startsWith("http")?{url:location.origin+location.pathname}:undefined);
+const echec=e=>alert("Action impossible : "+(e.code||e.message));
+
+$("login").onsubmit=async e=>{e.preventDefault();$("erreur").textContent="";
+  try{await signInWithEmailAndPassword(auth,$("email").value,$("mdp").value)}
+  catch{$("erreur").textContent="Email ou mot de passe incorrect."}};
+$("sortir").onclick=()=>signOut(auth);
+
+const params=new URLSearchParams(location.search);
+const code=params.get("mode")==="resetPassword"?params.get("oobCode"):null;
+let activation=!!code;
+if(activation){
+  $("activer").hidden=false;
+  verifyPasswordResetCode(auth,code).then(m=>$("aInfo").textContent="Compte : "+m)
+    .catch(()=>$("aInfo").textContent="Ce lien a expiré ou a déjà servi. Demande un nouveau mail.");
+}
+$("activer").onsubmit=async e=>{e.preventDefault();
+  if($("a1").value!==$("a2").value)return $("aInfo").textContent="Les deux mots de passe sont différents.";
+  try{
+    await confirmPasswordReset(auth,code,$("a1").value);
+    await signOut(auth);
+    history.replaceState(null,"",location.pathname);activation=false;
+    $("activer").hidden=true;$("login").hidden=false;
+    $("erreur").textContent="Compte activé. Tu peux te connecter.";
+  }catch{$("aInfo").textContent="Activation impossible. Demande un nouveau mail."}};
+
+onAuthStateChanged(auth,async u=>{
+  if(activation)return;
+  ecoutes.forEach(f=>f());ecoutes=[];
+  $("app").hidden=true;$("login").hidden=!!u;
+  if(!u)return;
+  const admin=u.uid===ADMIN;
+  try{
+    const p=admin?null:await getDoc(doc(db,"users",u.uid));
+    if(!admin&&!p.exists()){await signOut(auth);$("erreur").textContent="Ce compte n’a pas accès au site.";return}
+    droits=admin?{filaments:true,impressions:true,supprimer:true}:p.data();
+  }catch(e){echec(e);return signOut(auth)}
+  $("app").hidden=false;$("login").reset();
+  document.querySelector("[data-page=impressions]").click();
+  $("ongletUsers").hidden=!admin;
+  $("fForm").hidden=!droits.filaments;$("ongletAjout").hidden=!droits.impressions;
+  const ecouter=(nom,fn)=>ecoutes.push(onSnapshot(collection(db,nom),s=>fn(s.docs.map(d=>({id:d.id,...d.data()}))),echec));
+  ecouter("marques",d=>{marques=d.sort((a,b)=>a.nom.localeCompare(b.nom));voirMarques()});
+  ecouter("filaments",d=>{filaments=d.sort((a,b)=>!!b.favori-!!a.favori||nomF(a).localeCompare(nomF(b)));voirFilaments();majChoix()});
+  ecouter("impressions",d=>{impressions=d.sort((a,b)=>b.date-a.date);voirImpressions()});
+  if(admin)ecouter("users",d=>{users=d;voirUsers()});
+});
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("actif",x===b));
+  ["impressions","ajouter","filaments","users"].forEach(p=>$(p).hidden=p!==b.dataset.page);
+});
+
+function champsCouleur(){$("couleurs").innerHTML=Array.from({length:+$("nb").value},(_,i)=>`<input type="color" aria-label="Couleur ${i+1}" value="${["#1f5eff","#ff3b30","#ffcc00","#20b46a"][i]}">`).join(" ")}
+$("nb").onchange=champsCouleur;champsCouleur();
+const fond=c=>c.length<2?esc(c[0]):`conic-gradient(${c.map((x,i)=>`${esc(x)} ${i*100/c.length}% ${(i+1)*100/c.length}%`).join()})`;
+const simple=t=>t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const trouve=(texte,q)=>simple(q).split(/\s+/).every(m=>simple(texte).includes(m));
+function voirMarques(){
+  $("listeMarques").innerHTML=marques.map(m=>`<option value="${esc(m.nom)}">`).join("");
+  $("marques").innerHTML=marques.map(m=>`<span class="puce"><button type="button" data-a="marque" data-id="${m.id}">${esc(m.nom)}</button><button type="button" data-a="supM" data-id="${m.id}" aria-label="Retirer">×</button></span>`).join("");
+}
+$("garder").onclick=async()=>{const nom=$("marque").value.trim();
+  if(!nom||marques.some(m=>simple(m.nom)===simple(nom)))return;
+  try{await addDoc(collection(db,"marques"),{nom})}catch(x){echec(x)}};
+$("fCherche").oninput=()=>voirFilaments();
+$("iCherche").oninput=()=>voirImpressions();
+const SEUIL=150;
+const nomF=f=>[f.marque,f.type,f.finition,f.nomCouleur].filter(Boolean).join(" ");
+
+let edition=null;
+function remplir(d){
+  $("marque").value=d.marque||"";$("type").value=d.type||"";$("finition").value=d.finition||"";$("nomCouleur").value=d.nomCouleur||"";
+  $("nb").value=d.couleurs.length;champsCouleur();[...$("couleurs").children].forEach((c,i)=>c.value=d.couleurs[i]);
+}
+function mode(f){
+  edition=f?f.id:null;
+  $("valider").textContent=f?"Enregistrer les changements":"Ajouter le filament";
+  $("annuler").hidden=!f;
+  if(f){remplir(f);$("poids").min=0;$("poids").value=f.restant;$("fForm").scrollIntoView({behavior:"smooth"})}
+  else{$("fForm").reset();champsCouleur();$("poids").min=1}
+}
+$("annuler").onclick=()=>mode();
+$("fForm").onsubmit=async e=>{e.preventDefault();
+  const g=+$("poids").value;
+  const fiche={marque:$("marque").value.trim(),type:$("type").value.trim(),finition:$("finition").value.trim(),nomCouleur:$("nomCouleur").value.trim(),couleurs:[...$("couleurs").children].map(i=>i.value)};
+  try{
+    if(edition){const old=filaments.find(f=>f.id===edition);await updateDoc(doc(db,"filaments",edition),{...fiche,restant:g,poids:Math.max(old.poids,g)})}
+    else await addDoc(collection(db,"filaments"),{...fiche,poids:g,restant:g});
+    const m=$("marque").value;mode();$("marque").value=m;
+  }catch(x){echec(x)}};
+
+function voirFilaments(){
+  const bas=filaments.filter(f=>f.restant<SEUIL);
+  $("racheter").textContent=bas.length?"À racheter : "+bas.map(f=>`${nomF(f)} (${+f.restant} g)`).join(", "):"";
+  $("fListe").innerHTML=filaments.filter(f=>trouve(nomF(f),$("fCherche").value)).map(f=>`<div class="ligne${f.restant<SEUIL?" bas":""}"><span class="bobine" style="background:${fond(f.couleurs)}"></span>
+  <div class="infos"><b>${esc(nomF(f))}</b><small>${+f.restant} g restants sur ${+f.poids} g</small><div class="jauge"><i style="width:${Math.max(0,Math.min(100,f.restant/f.poids*100))}%"></i></div></div>
+  ${droits.filaments?`<button data-a="favori" data-id="${f.id}" aria-pressed="${!!f.favori}">${f.favori?"★ En premier":"☆ Mettre en premier"}</button>`:""}
+  ${droits.filaments?`<button data-a="modifier" data-id="${f.id}">Modifier</button>`:""}
+  ${droits.supprimer?`<button class="suppr" data-a="supF" data-id="${f.id}">Supprimer</button>`:""}</div>`).join("")||"<p>Aucun filament pour le moment. Ajoutez votre première bobine.</p>";
+}
+
+function ajouterLigne(){
+  const d=document.createElement("div");
+  d.innerHTML=`<input type="search" class="recherche" placeholder="Chercher une couleur"><select required></select><input type="number" min="0.1" step="0.1" placeholder="Grammes" required>`;
+  d.querySelector("[type=search]").oninput=majChoix;$("lignes").append(d);majChoix();
+}
+function majChoix(){document.querySelectorAll("#lignes > div").forEach(d=>{
+  const sel=d.querySelector("select"),v=sel.value,q=d.querySelector("[type=search]").value;
+  const liste=filaments.filter(f=>f.id===v||trouve(nomF(f),q));
+  sel.innerHTML=`<option value="">${liste.length?"Choisir le filament":"Aucun résultat"}</option>`+liste.map(f=>`<option value="${f.id}">${f.favori?"★ ":""}${esc(nomF(f))} (${+f.restant} g)</option>`).join("");
+  sel.value=v})}
+$("plus").onclick=ajouterLigne;ajouterLigne();
+
+let editI=null;
+function viderI(){editI=null;$("iForm").reset();$("lignes").innerHTML="";ajouterLigne();$("annulerI").hidden=true}
+$("annulerI").onclick=viderI;
+function modifierI(i){
+  if(i.usage.some(u=>!filaments.some(f=>f.id===u.id)))return alert("Un filament de cette impression a été supprimé : elle ne peut plus être modifiée.");
+  viderI();editI=i;$("nom").value=i.nom;$("bambu").checked=i.bambu;$("ratee").checked=!!i.ratee;$("lignes").innerHTML="";
+  i.usage.forEach(u=>{ajouterLigne();const d=$("lignes").lastChild;d.querySelector("select").value=u.id;d.querySelector("[type=number]").value=u.g});
+  $("annulerI").hidden=false;document.querySelector("[data-page=ajouter]").click();
+}
+$("iForm").onsubmit=async e=>{e.preventDefault();
+  const usage=[...$("lignes").children].map(d=>{const f=filaments.find(x=>x.id===d.querySelector("select").value);return{id:f.id,nom:nomF(f),g:+d.querySelector("[type=number]").value}});
+  const delta={};
+  editI?.usage.forEach(u=>delta[u.id]=(delta[u.id]||0)+u.g);
+  usage.forEach(u=>delta[u.id]=(delta[u.id]||0)-u.g);
+  if(filaments.some(f=>f.restant+(delta[f.id]||0)<0)&&!confirm("Il n’y a pas assez de filament d’après le stock. Enregistrer quand même ?"))return;
+  const b=writeBatch(db),fiche={nom:$("nom").value.trim(),usage,bambu:$("bambu").checked,ratee:$("ratee").checked};
+  if(editI)b.update(doc(db,"impressions",editI.id),fiche);else b.set(doc(collection(db,"impressions")),{...fiche,date:Date.now()});
+  Object.entries(delta).forEach(([id,g])=>{if(g&&filaments.some(f=>f.id===id))b.update(doc(db,"filaments",id),{restant:increment(g)})});
+  try{await b.commit();viderI();$("ok").textContent="Impression enregistrée ✓";setTimeout(()=>$("ok").textContent="",3000)}catch(x){echec(x)}};
+
+function voirImpressions(){
+  const poids=i=>Math.round(i.usage.reduce((t,u)=>t+u.g,0)*10)/10;
+  const reste=impressions.filter(i=>!i.bambu);
+  $("bilan").textContent=reste.length?`À mettre sur Bambu Lab : ${reste.length} impression(s), ${Math.round(reste.reduce((t,i)=>t+poids(i),0)*10)/10} g`:"Tout est à jour sur Bambu Lab.";
+  const perdu=Math.round(impressions.filter(i=>i.ratee).reduce((t,i)=>t+poids(i),0)*10)/10;
+  if(perdu)$("bilan").textContent+=` · Perdu en impressions ratées : ${perdu} g`;
+  $("iListe").innerHTML=($("filtre").checked?reste:impressions).filter(i=>trouve([i.nom,...i.usage.map(u=>u.nom)].join(" "),$("iCherche").value)).map(i=>`<div class="ligne"><span class="g">${poids(i)} g</span>
+  <div class="infos"><b>${esc(i.nom)}</b>${i.ratee?' <span class="rate">Ratée</span>':""}<small>${new Date(i.date).toLocaleDateString("fr-FR")}</small>${i.usage.map(u=>`<small>${esc(u.nom)} : ${+u.g} g</small>`).join("")}</div>
+  <label><input type="checkbox" data-a="bambu" data-id="${i.id}" ${i.bambu?"checked":""} ${droits.impressions?"":"disabled"}> Mis sur Bambu Lab</label>
+  ${droits.impressions?`<button data-a="modifI" data-id="${i.id}">Modifier</button>`:""}
+  ${droits.supprimer?`<button class="suppr" data-a="supI" data-id="${i.id}">Supprimer</button>`:""}</div>`).join("")||"<p>Rien à afficher.</p>";
+}
+$("filtre").onchange=voirImpressions;
+
+$("uForm").onsubmit=async e=>{e.preventDefault();
+  const second=initializeApp(config,"creation"+Date.now());
+  try{
+    const a=getAuth(second);
+    const {user}=await createUserWithEmailAndPassword(a,$("uEmail").value,crypto.randomUUID()+"Aa1!");
+    await setDoc(doc(db,"users",user.uid),{nom:$("uNom").value.trim(),email:user.email,filaments:$("pF").checked,impressions:$("pI").checked,supprimer:$("pS").checked});
+    await signOut(a);e.target.reset();await inviter(user.email);alert("Compte créé, mail envoyé à "+user.email);
+  }catch(x){echec(x)}finally{await deleteApp(second)}};
+
+function voirUsers(){
+  $("uListe").innerHTML=users.map(u=>`<div class="ligne"><div class="infos"><b>${esc(u.nom)}</b><small>${esc(u.email)}</small></div>
+  ${[["filaments","Filaments"],["impressions","Impressions"],["supprimer","Supprimer"]].map(([k,n])=>`<label><input type="checkbox" data-a="droit" data-k="${k}" data-id="${u.id}" ${u[k]?"checked":""}> ${n}</label>`).join("")}
+  <button data-a="renvoyer" data-id="${u.id}">Renvoyer le mail</button>
+  <button class="suppr" data-a="supU" data-id="${u.id}">Retirer l’accès</button></div>`).join("")||"<p>Aucun autre utilisateur.</p>";
+}
+
+document.querySelector("main").addEventListener("click",async e=>{
+  const {a,id,k}=e.target.dataset;if(!a)return;
+  try{
+    if(a==="renvoyer"){await inviter(users.find(u=>u.id===id).email);alert("Mail envoyé.")}
+    if(a==="modifI")modifierI(impressions.find(i=>i.id===id));
+    if(a==="modifier")mode(filaments.find(f=>f.id===id));
+    if(a==="favori")await updateDoc(doc(db,"filaments",id),{favori:!filaments.find(f=>f.id===id).favori});
+    if(a==="marque")$("marque").value=marques.find(m=>m.id===id).nom;
+    if(a==="supM"&&confirm("Retirer cette marque ?"))await deleteDoc(doc(db,"marques",id));
+    if(a==="supF"&&confirm("Supprimer ce filament ?"))await deleteDoc(doc(db,"filaments",id));
+    if(a==="bambu")await updateDoc(doc(db,"impressions",id),{bambu:e.target.checked});
+    if(a==="droit")await updateDoc(doc(db,"users",id),{[k]:e.target.checked});
+    if(a==="supU"&&confirm("Retirer l’accès à cet utilisateur ?"))await deleteDoc(doc(db,"users",id));
+    if(a==="supI"&&confirm("Supprimer l’impression et remettre les grammes en stock ?")){
+      const b=writeBatch(db);b.delete(doc(db,"impressions",id));
+      impressions.find(i=>i.id===id).usage.forEach(u=>{if(filaments.some(f=>f.id===u.id))b.update(doc(db,"filaments",u.id),{restant:increment(u.g)})});
+      await b.commit();
+    }
+  }catch(x){echec(x)}
+});
+</script>
+</body>
+</html>
